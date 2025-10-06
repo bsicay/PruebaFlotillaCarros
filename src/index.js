@@ -32,12 +32,16 @@ app.use(morgan('dev'));
 app.use(express.urlencoded({extended: false}));
 app.use(express.json());
 
-app.use(session({
+const sessionOptions = {
     secret: 'vehicleSession',
     resave: false,
-    saveUninitialized: false,
-    store: new MySQLStore(database)
-}));
+    saveUninitialized: false
+};
+// En pruebas usamos MemoryStore por simplicidad
+if (process.env.NODE_ENV !== 'test') {
+    sessionOptions.store = new MySQLStore(database);
+}
+app.use(session(sessionOptions));
 app.use(flash());
 app.use(passport.initialize());
 app.use(passport.session());
@@ -61,7 +65,11 @@ app.use('/vehicles', require('./routes/vehicles'));
 //public
 app.use(express.static(path.join(__dirname, 'public')));
 
-//iniciando el servidor
-app.listen(app.get('port'), () => {
-    console.log('Server on port', app.get('port'));
-})
+//iniciando el servidor solo si no estamos en entorno de pruebas
+if (process.env.NODE_ENV !== 'test') {
+    app.listen(app.get('port'), () => {
+        console.log('Server on port', app.get('port'));
+    })
+}
+
+module.exports = app;
